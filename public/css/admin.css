@@ -124,3 +124,21 @@ dl.kv dd { margin: 0; }
   .grid-2 { grid-template-columns: 1fr; }
   .table-wrap { overflow-x: auto; }
 }
+
+/* Transiciones suaves entre páginas del panel */
+@view-transition { navigation: auto; }
+.side { view-transition-name: admin-side; }
+::view-transition-old(root) { animation: a-out .18s ease both; }
+::view-transition-new(root) { animation: a-in .3s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes a-out { to { opacity: 0; } }
+@keyframes a-in { from { opacity: 0; transform: translateY(8px); } }
+.btn, .side nav a, .stat, .panel { transition: background-color .18s, border-color .18s, color .18s, transform .18s, box-shadow .18s; }
+.btn:active { transform: translateY(1px); }
+.stat:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -12px rgba(0, 0, 0, .18); }
+.thumb { border-radius: 10px; }
+.preview { border-radius: 14px; }
+.flash { animation: a-in .35s cubic-bezier(.2, .7, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

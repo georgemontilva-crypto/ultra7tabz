@@ -41,7 +41,7 @@
       <% } %>
     <% } %>
 
-    <form class="verify-card" method="post" action="/verify" autocomplete="off">
+    <form class="verify-card verify-form" method="post" action="/verify" autocomplete="off">
       <label for="code">VERIFICATION CODE</label>
       <input id="code" name="code" value="<%= value %>" placeholder="ENTER YOUR CODE" maxlength="40" inputmode="text" autocapitalize="characters" spellcheck="false" required>
       <button type="submit" id="verify-btn">VERIFY</button>

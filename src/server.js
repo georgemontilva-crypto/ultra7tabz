@@ -38,6 +38,18 @@ app.use(
   })
 );
 app.use(compression());
+
+// Precarga las páginas públicas al pasar el mouse por los enlaces (navegación casi instantánea en Chrome/Edge).
+app.get('/static/speculation-rules.json', (req, res, next) => {
+  res.type('application/speculationrules+json');
+  next();
+});
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/admin') && !req.path.startsWith('/files')) {
+    res.set('Speculation-Rules', '"/static/speculation-rules.json"');
+  }
+  next();
+});
 app.use(express.urlencoded({ extended: false, limit: '5mb' }));
 app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '7d' }));
 

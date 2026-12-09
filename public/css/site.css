@@ -267,3 +267,89 @@ img { max-width: 100%; height: auto; display: block; }
   .verify-band { flex-direction: column; text-align: center; padding: 26px 20px; }
   .verify-page { padding-top: 46px; }
 }
+
+/* =========================================================
+   Movimiento y bordes redondeados
+   ========================================================= */
+
+/* Transición suave entre páginas (Chrome, Edge, Safari 18.2+) */
+@view-transition { navigation: auto; }
+.topbar { view-transition-name: topbar; }
+.site-header { view-transition-name: site-header; }
+.copyright { view-transition-name: copyright; }
+::view-transition-old(root) { animation: vt-out .22s cubic-bezier(.4, 0, 1, 1) both; }
+::view-transition-new(root) { animation: vt-in .38s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* Navegadores sin View Transitions: entrada suave al cargar */
+@supports not (view-transition-name: none) {
+  body > main { animation: page-in .45s cubic-bezier(.2, .7, .2, 1) both; }
+}
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* Aparición al hacer scroll (solo si hay JavaScript) */
+html.js .reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1);
+  transition-delay: var(--d, 0s);
+}
+html.js .reveal.in { opacity: 1; transform: none; }
+
+/* Enlaces y botones */
+.topbar { transition: background-color .2s; }
+.topbar:hover { text-decoration: none; background: #f0c800; }
+.btn-gold { border-radius: 10px; transition: background-color .2s, transform .2s, box-shadow .2s; }
+.btn-gold:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -6px rgba(229, 191, 0, .55); }
+.btn-gold:active { transform: translateY(0); }
+.site-header .nav-verify { border-radius: 8px; }
+.site-header .logo img, .site-footer .logo img { transition: transform .3s cubic-bezier(.2, .7, .2, 1); }
+.site-header .logo:hover img, .site-footer .logo:hover img { transform: scale(1.04); }
+
+/* Tarjetas de producto */
+.card {
+  border-radius: 18px;
+  transition: transform .35s cubic-bezier(.2, .7, .2, 1), box-shadow .35s;
+}
+.card:hover { transform: translateY(-6px); box-shadow: 0 22px 34px -14px rgba(0, 0, 0, .16); }
+.card .thumb { border-radius: 14px; overflow: hidden; align-self: flex-start; }
+.card .thumb img { border-radius: 14px; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.card:hover .thumb img { transform: scale(1.07); }
+.card .report { display: inline-flex; align-items: center; gap: 6px; transition: color .2s; }
+.card .report::after { content: "→"; text-decoration: none; display: inline-block; transition: transform .25s; }
+.card .report:hover { color: #9a7e00; }
+.card .report:hover::after { transform: translateX(4px); }
+.card .report.disabled::after { content: none; }
+
+/* Caja de calidad y franja de verificación */
+.checks li svg { transition: transform .3s, color .3s; }
+.checks li:hover svg { transform: scale(1.15); color: #b08f00; }
+.verify-band { border-radius: 22px; }
+
+/* Verificador */
+.verify-card { border-radius: 18px; }
+.verify-card input { border-radius: 12px; }
+.verify-card button { border-radius: 12px; }
+.verify-card button:not(:disabled):hover { background: #1c1c1c; transform: translateY(-1px); }
+.verify-card button { transition: background-color .2s, color .2s, transform .2s; }
+.result { border-radius: 14px; animation: result-in .5s cubic-bezier(.2, .7, .2, 1) both; }
+.result.bad { animation: result-in .5s cubic-bezier(.2, .7, .2, 1) both, nudge .45s .45s ease both; }
+@keyframes result-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+@keyframes nudge { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.verify-page h1 { animation: page-in .6s cubic-bezier(.2, .7, .2, 1) both; }
+.verify-form.sending button { color: transparent; position: relative; pointer-events: none; }
+.verify-form.sending button::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px;
+  border: 2px solid var(--gold); border-right-color: transparent; border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Respetar a quien prefiere menos movimiento */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html.js .reveal { opacity: 1; transform: none; }
+  html { scroll-behavior: auto; }
+}

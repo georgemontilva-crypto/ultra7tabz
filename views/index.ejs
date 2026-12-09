@@ -1,6 +1,6 @@
 <%- include('partials/head', { title: 'Ultra7tabz | Lab tests' }) %>
 <main>
-  <section class="quality">
+  <section class="quality reveal">
     <div class="quality-grid">
       <div class="col-left">
         <h2>Independent Third-Party Verification</h2>
@@ -34,7 +34,7 @@
     </div>
   </section>
 
-  <section class="verify-band">
+  <section class="verify-band reveal">
     <div>
       <strong>Is your Ultra 7Tabz authentic?</strong>
       <span>Scratch the security label on your pack and verify the code in seconds.</span>
@@ -45,10 +45,10 @@
   <section class="catalog wrap" id="lab-reports">
     <% for (const cat of categories) { %>
     <div class="category">
-      <h2><%= cat.name %></h2>
+      <h2 class="reveal"><%= cat.name %></h2>
       <div class="cards">
         <% for (const p of cat.products) { %>
-        <article class="card">
+        <article class="card reveal">
           <div class="thumb">
             <% if (p.image_file_id) { %><img src="/files/<%= p.image_file_id %>/<%= encodeURIComponent(p.image_name) %>" alt="<%= p.name %>" width="122" height="122" loading="lazy"><% } %>
           </div>
