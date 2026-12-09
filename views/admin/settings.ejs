@@ -1,0 +1,39 @@
+<%- include('_top', { title: 'Ajustes' }) %>
+<div class="page-head"><div><h1>Ajustes</h1></div></div>
+<div class="grid-2">
+  <div class="panel">
+    <h2>Verificación de productos</h2>
+    <form method="post" action="/admin/settings">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="field"><label for="max_checks">Máximo de consultas por código</label><input type="number" id="max_checks" name="max_checks" min="1" max="100" value="<%= settings.max_checks_num %>"><div class="hint">Al llegar a este número, el código ya no se puede volver a verificar.</div></div>
+      <div class="field"><label for="support_email">Correo de soporte</label><input type="email" id="support_email" name="support_email" value="<%= settings.support_email %>" placeholder="support@ultra7tabz.com"><div class="hint">Se muestra en la página de verificación.</div></div>
+      <button class="btn primary" type="submit">Guardar</button>
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Cambiar mi contraseña</h2>
+    <form method="post" action="/admin/password">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="field"><label for="current">Contraseña actual</label><input type="password" id="current" name="current" required autocomplete="current-password"></div>
+      <div class="field"><label for="password">Nueva contraseña</label><input type="password" id="password" name="password" minlength="8" required autocomplete="new-password"></div>
+      <div class="field"><label for="password2">Repite la nueva contraseña</label><input type="password" id="password2" name="password2" minlength="8" required autocomplete="new-password"></div>
+      <button class="btn" type="submit">Cambiar contraseña</button>
+    </form>
+  </div>
+</div>
+<div class="panel">
+  <h2>Administradores</h2>
+  <table>
+    <% for (const a of admins) { %>
+    <tr><td><%= a.email %><% if (a.id === admin.id) { %> <span class="badge">tú</span><% } %></td><td class="muted small">Desde <%= fmtDate(a.created_at) %></td>
+      <td class="num"><% if (a.id !== admin.id) { %><form method="post" action="/admin/admins/<%= a.id %>/delete" class="inline" data-confirm="¿Quitar el acceso a <%= a.email %>?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm danger" type="submit">Quitar acceso</button></form><% } %></td></tr>
+    <% } %>
+  </table>
+  <form method="post" action="/admin/admins" class="row" style="margin-top:18px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div><label for="ne">Correo</label><input type="email" id="ne" name="email" required></div>
+    <div><label for="np">Contraseña (mín. 8)</label><input type="password" id="np" name="password" minlength="8" required autocomplete="new-password"></div>
+    <button class="btn" type="submit">Agregar administrador</button>
+  </form>
+</div>
+<%- include('_bottom') %>

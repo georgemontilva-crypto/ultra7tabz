@@ -1,0 +1,35 @@
+{
+  "name": "ultra7tabz",
+  "version": "1.0.0",
+  "description": "Web de reportes de laboratorio de Ultra 7Tabz con verificador de códigos y panel de administración",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "import-codes": "node scripts/import-codes.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/georgemontilva-crypto/ultra7tabz.git"
+  },
+  "bugs": {
+    "url": "https://github.com/georgemontilva-crypto/ultra7tabz/issues"
+  },
+  "homepage": "https://github.com/georgemontilva-crypto/ultra7tabz#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "compression": "^1.8.2",
+    "connect-pg-simple": "^10.0.0",
+    "ejs": "^7.0.2",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.5",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.1",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}

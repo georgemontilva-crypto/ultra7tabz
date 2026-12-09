@@ -1,0 +1,51 @@
+<%- include('_top', { title: product.id ? 'Editar producto' : 'Nuevo producto' }) %>
+<div class="page-head">
+  <div><a href="/admin/products" class="muted small">← Productos</a><h1><%= product.id ? product.name || 'Editar producto' : 'Nuevo producto' %></h1></div>
+</div>
+<% if (error) { %><div class="flash error"><%= error %></div><% } %>
+<form method="post" action="/admin/products<%= product.id ? '/' + product.id : '' %>" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="grid-2">
+    <div class="panel">
+      <h2>Datos</h2>
+      <div class="field"><label for="name">Nombre</label><input type="text" id="name" name="name" value="<%= product.name %>" placeholder="7-Hydroxy Cherry Flavor" required></div>
+      <div class="field"><label for="subtitle">Descripción corta</label><input type="text" id="subtitle" name="subtitle" value="<%= product.subtitle %>" placeholder="4x TABS 135 MG/TAB"></div>
+      <div class="field"><label for="category_id">Categoría</label>
+        <select id="category_id" name="category_id" required>
+          <option value="">Elige…</option>
+          <% for (const c of categories) { %><option value="<%= c.id %>" <%= c.id === product.category_id ? 'selected' : '' %>><%= c.name %></option><% } %>
+        </select></div>
+      <div class="row">
+        <div class="field"><label for="sort">Orden</label><input type="number" id="sort" name="sort" value="<%= product.sort %>"><div class="hint">Número menor = aparece primero.</div></div>
+        <div class="field"><label class="check"><input type="checkbox" name="visible" <%= product.visible ? 'checked' : '' %>> Visible en la web</label></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <h2>Reporte de laboratorio (PDF)</h2>
+        <div class="file-box">
+          <% if (product.report_file_id) { %><div class="current"><span class="badge ok">Actual</span><a href="/files/<%= product.report_file_id %>" target="_blank" rel="noopener"><%= product.report_name %></a></div><% } %>
+          <input type="file" name="report" accept="application/pdf">
+          <div class="hint"><%= product.report_file_id ? 'Sube un PDF nuevo solo si quieres reemplazar el actual.' : 'Sube el PDF del laboratorio.' %></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Foto del producto</h2>
+        <div class="file-box">
+          <div class="current">
+            <img class="preview" id="img-preview" <%- product.image_file_id ? `src="/files/${product.image_file_id}"` : 'hidden' %> alt="">
+          </div>
+          <input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-preview="img-preview">
+          <div class="hint">JPG, PNG o WEBP. Cuadrada se ve mejor.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="actions"><button class="btn primary" type="submit"><%= product.id ? 'Guardar cambios' : 'Crear producto' %></button><a class="btn" href="/admin/products">Cancelar</a></div>
+</form>
+<% if (product.id) { %>
+<form method="post" action="/admin/products/<%= product.id %>/delete" data-confirm="¿Eliminar “<%= product.name %>”? Se borran también su foto y su PDF." style="margin-top:28px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger" type="submit">Eliminar producto</button>
+</form>
+<% } %>
+<%- include('_bottom') %>

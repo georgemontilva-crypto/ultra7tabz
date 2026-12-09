@@ -1,0 +1,97 @@
+<%- include('_top', { title: 'Códigos' }) %>
+<div class="page-head">
+  <div><h1>Códigos de verificación</h1><p>Cada unidad tiene un código único bajo la etiqueta de raspar. Cada código se puede consultar hasta <strong><%= settings.max_checks_num %></strong> veces (<a href="/admin/settings">cambiar</a>).</p></div>
+</div>
+<div class="stats" style="grid-template-columns:repeat(3,1fr)">
+  <div class="stat"><div class="label">Códigos cargados</div><div class="value"><%= stats.total.toLocaleString('es') %></div></div>
+  <div class="stat"><div class="label">Ya verificados</div><div class="value"><%= stats.verified.toLocaleString('es') %></div></div>
+  <div class="stat"><div class="label">Bloqueados</div><div class="value"><%= stats.blocked.toLocaleString('es') %></div></div>
+</div>
+
+<div class="panel">
+  <h2>Buscar un código</h2>
+  <form method="get" action="/admin/codes" class="row">
+    <div><input type="text" name="q" value="<%= q %>" placeholder="Ej.: 9422483431969" class="mono" autocomplete="off"></div>
+    <button class="btn primary" type="submit">Buscar</button>
+  </form>
+  <% if (q && found === false) { %>
+    <p style="margin-top:16px"><span class="badge bad">No existe</span> El código <span class="mono"><%= q %></span> no está en la base de datos.</p>
+  <% } else if (found) { %>
+    <div class="code-result" style="margin-top:18px">
+      <div>
+        <div class="big mono"><%= found.code %></div>
+        <% if (found.blocked) { %><span class="badge bad">Bloqueado</span>
+        <% } else if (found.check_count >= settings.max_checks_num) { %><span class="badge bad">Límite alcanzado</span>
+        <% } else if (found.check_count > 0) { %><span class="badge warn">Verificado</span>
+        <% } else { %><span class="badge ok">Sin usar</span><% } %>
+        <dl class="kv">
+          <dt>Consultas</dt><dd><%= found.check_count %> de <%= settings.max_checks_num %></dd>
+          <dt>Primera verificación</dt><dd><%= fmtDate(found.first_checked_at) %></dd>
+          <dt>Última verificación</dt><dd><%= fmtDate(found.last_checked_at) %></dd>
+          <dt>Lote</dt><dd><%= found.label || found.filename || '—' %></dd>
+        </dl>
+      </div>
+      <div class="actions">
+        <% const act = (a, label, cls, confirm) => { %>
+          <form method="post" action="/admin/codes/action" class="inline" <%- confirm ? `data-confirm="${confirm}"` : '' %>>
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="code" value="<%= found.code %>"><input type="hidden" name="action" value="<%= a %>">
+            <button class="btn sm <%= cls %>" type="submit"><%= label %></button>
+          </form>
+        <% } %>
+        <% act('reset', 'Reiniciar contador', '', '¿Reiniciar el contador de este código a 0?') %>
+        <% if (found.blocked) { act('unblock', 'Desbloquear', '', '') } else { act('block', 'Bloquear', 'danger', '¿Bloquear este código? Quien lo verifique verá que no es válido.') } %>
+        <% act('delete', 'Eliminar', 'danger', '¿Eliminar este código definitivamente?') %>
+      </div>
+    </div>
+    <% if (history.length) { %>
+    <h2 style="margin-top:22px">Historial de consultas</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Fecha</th><th>Resultado</th><th>IP</th></tr>
+      <% for (const h of history) { const [lbl, cls] = RESULT_LABELS[h.result] || [h.result, '']; %>
+      <tr><td><%= fmtDate(h.created_at) %></td><td><span class="badge <%= cls %>"><%= lbl %></span></td><td class="mono small muted"><%= h.ip || '—' %></td></tr>
+      <% } %>
+    </table></div>
+    <% } %>
+  <% } %>
+</div>
+
+<div class="panel">
+  <h2>Importar códigos</h2>
+  <form method="post" action="/admin/codes/import" enctype="multipart/form-data" id="import-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="grid-2">
+      <div>
+        <div class="field"><label for="file">Archivo .txt o .csv</label><input type="file" id="file" name="file" accept=".txt,.csv,text/plain,text/csv"><div class="hint">Un código por línea. Si es CSV, se toma la primera columna. Los repetidos se ignoran.</div></div>
+        <div class="field"><label for="label">Nombre del lote (opcional)</label><input type="text" id="label" name="label" placeholder="Ej.: Producción abril 2026 – 170.000 etiquetas"></div>
+      </div>
+      <div class="field"><label for="codes">…o pega los códigos aquí</label><textarea id="codes" name="codes" placeholder="9422483431969&#10;9422814507347"></textarea></div>
+    </div>
+    <button class="btn primary" type="submit" id="import-btn">Importar</button>
+    <span class="hint" id="import-wait" hidden>Importando… con archivos grandes puede tardar unos segundos.</span>
+  </form>
+</div>
+
+<div class="panel">
+  <h2>Lotes importados</h2>
+  <% if (!imports.length) { %><p class="muted">Aún no hay códigos. Importa el archivo de códigos de las etiquetas.</p><% } else { %>
+  <div class="table-wrap"><table>
+    <tr><th>Lote</th><th>Fecha</th><th class="num">Nuevos</th><th class="num">Repetidos</th><th class="num">Inválidos</th><th class="num">Verificados</th><th></th></tr>
+    <% for (const i of imports) { %>
+    <tr>
+      <td><strong><%= i.label || i.filename %></strong><% if (i.label) { %><div class="muted small"><%= i.filename %></div><% } %></td>
+      <td class="small muted"><%= fmtDate(i.created_at) %></td>
+      <td class="num"><%= i.inserted.toLocaleString('es') %></td>
+      <td class="num"><%= i.duplicates.toLocaleString('es') %></td>
+      <td class="num"><%= i.invalid.toLocaleString('es') %></td>
+      <td class="num"><%= i.verified.toLocaleString('es') %></td>
+      <td class="num"><div class="actions" style="justify-content:flex-end">
+        <a class="btn sm" href="/admin/codes/export/<%= i.id %>">Exportar CSV</a>
+        <form method="post" action="/admin/codes/imports/<%= i.id %>/delete" class="inline" data-confirm="¿Eliminar este lote y sus <%= i.inserted.toLocaleString('es') %> códigos? Los clientes ya no podrán verificarlos.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm danger" type="submit">Eliminar</button>
+        </form>
+      </div></td>
+    </tr>
+    <% } %>
+  </table></div><% } %>
+</div>
+<%- include('_bottom') %>

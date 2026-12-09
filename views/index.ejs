@@ -1,0 +1,69 @@
+<%- include('partials/head', { title: 'Ultra7tabz | Lab tests' }) %>
+<main>
+  <section class="quality">
+    <div class="quality-grid">
+      <div class="col-left">
+        <h2>Independent Third-Party Verification</h2>
+        <p>At Ultra Tabz, precision, consistency, and transparency define every product we manufacture. Each batch of our 7-Hydroxymitragynine tablets is independently tested by certified third-party laboratories to ensure potency, purity, and safety before release.</p>
+        <p>We maintain strict quality control standards across all formulations, including:</p>
+        <ul class="checks">
+          <li><%- include('partials/check') %><span>7-Hydroxymitragynine Chewable Tablets</span></li>
+          <li><%- include('partials/check') %><span>Rapid Release Botanical Extract Formulas</span></li>
+          <li><%- include('partials/check') %><span>Flavor-Optimized Tablet Blends (Cherry, Watermelon, Berry, Blue Razz)</span></li>
+        </ul>
+        <p>Every lot undergoes comprehensive analytical screening to ensure label accuracy and contaminant-free production.</p>
+        <h2 class="sub">What We Test For</h2>
+        <p>Potency &amp; Active Compound Verification<br>Each product is quantitatively analyzed to confirm labeled strength per tablet (135mg per tablet) and total content per package. Advanced profiling ensures accurate compound consistency across every batch.</p>
+      </div>
+      <div class="col-right">
+        <h2>Quality You Can Trust</h2>
+        <ul class="checks">
+          <li><%- include('partials/check') %><span>Manufactured under strict quality-controlled environments</span></li>
+          <li><%- include('partials/check') %><span>Third-party lab tested for every batch</span></li>
+          <li><%- include('partials/check') %><span>Designed for advanced users seeking precision and reliability</span></li>
+        </ul>
+        <div class="block">
+          <h2 class="sub">Heavy Metals Screening</h2>
+          <p>Testing for arsenic, lead, mercury, and cadmium to meet strict safety thresholds. Microbial &amp; Contaminant Testing:<br>Screening for bacteria, mold, yeast, and other biological contaminants.</p>
+        </div>
+        <div class="block">
+          <h2 class="sub">Pesticide &amp; Residual Solvent Analysis</h2>
+          <p>Verification that no harmful agricultural chemicals or processing residues remain.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="verify-band">
+    <div>
+      <strong>Is your Ultra 7Tabz authentic?</strong>
+      <span>Scratch the security label on your pack and verify the code in seconds.</span>
+    </div>
+    <a class="btn-gold" href="/verify">Verify product</a>
+  </section>
+
+  <section class="catalog wrap" id="lab-reports">
+    <% for (const cat of categories) { %>
+    <div class="category">
+      <h2><%= cat.name %></h2>
+      <div class="cards">
+        <% for (const p of cat.products) { %>
+        <article class="card">
+          <div class="thumb">
+            <% if (p.image_file_id) { %><img src="/files/<%= p.image_file_id %>/<%= encodeURIComponent(p.image_name) %>" alt="<%= p.name %>" width="122" height="122" loading="lazy"><% } %>
+          </div>
+          <div>
+            <h3><%= p.name %></h3>
+            <p class="sub"><%= p.subtitle %></p>
+            <% if (p.report_file_id) { %>
+            <a class="report" href="/files/<%= p.report_file_id %>/<%= encodeURIComponent(p.report_name) %>" target="_blank" rel="noopener">See lab report</a>
+            <% } else { %><span class="report disabled">Lab report coming soon</span><% } %>
+          </div>
+        </article>
+        <% } %>
+      </div>
+    </div>
+    <% } %>
+  </section>
+</main>
+<%- include('partials/foot') %>

@@ -1,0 +1,53 @@
+<%
+  const fmt = (d) => d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const email = settings.support_email ? esc(settings.support_email) : '';
+  const contact = email ? `contact <a href="mailto:${email}">${email}</a>` : 'contact our support team';
+  const icons = {
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+    bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>'
+  };
+%>
+<%- include('partials/head', { title: 'Product Authentication | Ultra 7Tabz', description: 'Verify that your Ultra 7Tabz product is authentic.' }) %>
+<main class="verify-page">
+  <div class="verify-inner">
+    <h1>Product Authentication</h1>
+    <p class="lead">Scratch the security label on your Ultra 7Tabz product and enter the code below exactly as it appears.</p>
+
+    <% if (result) { const s = result.status; %>
+      <% if (s === 'authentic') { %>
+        <div class="result ok" role="status"><h2><%- icons.ok %>Authentic product</h2>
+          <p>Code <span class="code"><%= result.code %></span> is genuine. This is the first time it has been verified.</p></div>
+      <% } else if (s === 'authentic_repeat') { %>
+        <div class="result warn" role="status"><h2><%- icons.warn %>Genuine code, already verified</h2>
+          <p>Code <span class="code"><%= result.code %></span> is genuine, but it has now been checked <strong><%= result.count %></strong> times. It was first verified on <strong><%= fmt(result.firstCheckedAt) %></strong>.</p>
+          <p>If you didn’t check it before, this product may not be authentic. Checks remaining: <%= Math.max(0, result.max - result.count) %>.</p></div>
+      <% } else if (s === 'limit') { %>
+        <div class="result bad" role="status"><h2><%- icons.bad %>Verification limit reached</h2>
+          <p>Code <span class="code"><%= result.code %></span> has already been checked the maximum number of times (first verified on <%= fmt(result.firstCheckedAt) %>). If you just opened this product, <%- contact %>.</p></div>
+      <% } else if (s === 'blocked') { %>
+        <div class="result bad" role="status"><h2><%- icons.bad %>Code not valid</h2>
+          <p>Code <span class="code"><%= result.code %></span> has been disabled. Please <%- contact %>.</p></div>
+      <% } else if (s === 'not_found') { %>
+        <div class="result bad" role="status"><h2><%- icons.bad %>Code not found</h2>
+          <p>We couldn’t find <span class="code"><%= result.code %></span>. Check that you typed it exactly as it appears on the label. If it still doesn’t match, this product may not be authentic — please <%- contact %>.</p></div>
+      <% } else if (s === 'invalid') { %>
+        <div class="result bad" role="status"><h2><%- icons.bad %>Invalid code</h2>
+          <p>Please enter the code using only the letters and numbers printed on your label.</p></div>
+      <% } else if (s === 'rate_limited') { %>
+        <div class="result warn" role="status"><h2><%- icons.warn %>Too many attempts</h2>
+          <p>Please wait a few minutes and try again.</p></div>
+      <% } %>
+    <% } %>
+
+    <form class="verify-card" method="post" action="/verify" autocomplete="off">
+      <label for="code">VERIFICATION CODE</label>
+      <input id="code" name="code" value="<%= value %>" placeholder="ENTER YOUR CODE" maxlength="40" inputmode="text" autocapitalize="characters" spellcheck="false" required>
+      <button type="submit" id="verify-btn">VERIFY</button>
+    </form>
+
+    <p class="verify-note">Each code can be checked a limited number of times. If yours has already been used up, <%- contact %>.</p>
+  </div>
+</main>
+<%- include('partials/foot', { scripts: ['/static/js/verify.js'] }) %>

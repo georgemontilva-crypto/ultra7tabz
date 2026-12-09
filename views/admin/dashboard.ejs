@@ -1,0 +1,35 @@
+<%- include('_top', { title: 'Inicio' }) %>
+<div class="page-head">
+  <div><h1>Inicio</h1><p>Resumen de la web y de las verificaciones de producto.</p></div>
+  <div class="actions"><a class="btn primary" href="/admin/products/new">+ Nuevo producto</a><a class="btn" href="/admin/codes">Importar códigos</a></div>
+</div>
+<div class="stats">
+  <div class="stat"><div class="label">Códigos cargados</div><div class="value"><%= codes.total.toLocaleString('es') %></div></div>
+  <div class="stat"><div class="label">Códigos ya verificados</div><div class="value"><%= codes.verified.toLocaleString('es') %></div></div>
+  <div class="stat"><div class="label">Consultas (7 días)</div><div class="value"><%= week.toLocaleString('es') %></div></div>
+  <div class="stat"><div class="label">Productos</div><div class="value"><%= products %></div></div>
+</div>
+<div class="grid-2">
+  <div class="panel">
+    <h2>Últimas verificaciones</h2>
+    <% if (!recent.length) { %><p class="muted">Todavía nadie ha verificado un código.</p><% } else { %>
+    <div class="table-wrap"><table>
+      <tr><th>Código</th><th>Resultado</th><th>Fecha</th></tr>
+      <% for (const r of recent) { const [lbl, cls] = RESULT_LABELS[r.result] || [r.result, '']; %>
+      <tr><td class="mono"><a href="/admin/codes?q=<%= encodeURIComponent(r.code) %>"><%= r.code %></a></td><td><span class="badge <%= cls %>"><%= lbl %></span></td><td class="muted small"><%= fmtDate(r.created_at) %></td></tr>
+      <% } %>
+    </table></div><% } %>
+  </div>
+  <div class="panel">
+    <h2>Resultados últimos 30 días</h2>
+    <% if (!byResult.length) { %><p class="muted">Sin datos todavía.</p><% } else { %>
+    <table>
+      <% for (const r of byResult) { const [lbl, cls] = RESULT_LABELS[r.result] || [r.result, '']; %>
+      <tr><td><span class="badge <%= cls %>"><%= lbl %></span></td><td class="num"><%= r.n.toLocaleString('es') %></td></tr>
+      <% } %>
+    </table>
+    <p class="hint">Muchos “No existe” o “Límite alcanzado” pueden indicar copias falsificadas circulando.</p>
+    <% } %>
+  </div>
+</div>
+<%- include('_bottom') %>

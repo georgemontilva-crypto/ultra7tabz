@@ -1,0 +1,55 @@
+<%- include('_top', { title: 'Productos y reportes' }) %>
+<div class="page-head">
+  <div><h1>Productos y reportes de laboratorio</h1><p>Lo que se muestra en la página pública. Sube o reemplaza el PDF de cada producto.</p></div>
+  <a class="btn primary" href="/admin/products/new">+ Nuevo producto</a>
+</div>
+
+<% for (const cat of categories) { const items = products.filter(p => p.category_id === cat.id); %>
+<div class="panel cat-block">
+  <div class="cat-head">
+    <h3><%= cat.name %> <span class="muted small">· <%= items.length %> productos · orden <%= cat.sort %></span></h3>
+    <div class="actions">
+      <a class="btn sm" href="/admin/products/new?category=<%= cat.id %>">+ Producto aquí</a>
+      <details class="edit-cat">
+        <summary class="btn sm">Editar categoría</summary>
+        <form method="post" action="/admin/categories/<%= cat.id %>" class="row">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div><label>Nombre</label><input type="text" name="name" value="<%= cat.name %>" required></div>
+          <div style="max-width:90px"><label>Orden</label><input type="number" name="sort" value="<%= cat.sort %>"></div>
+          <button class="btn" type="submit">Guardar</button>
+        </form>
+        <% if (!items.length) { %>
+        <form method="post" action="/admin/categories/<%= cat.id %>/delete" data-confirm="¿Eliminar la categoría “<%= cat.name %>”?" style="margin-top:8px">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn link" type="submit">Eliminar categoría</button>
+        </form>
+        <% } %>
+      </details>
+    </div>
+  </div>
+  <% if (!items.length) { %><p class="muted">Sin productos.</p><% } else { %>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Producto</th><th>Reporte de laboratorio</th><th class="num">Orden</th><th>Estado</th><th></th></tr>
+    <% for (const p of items) { %>
+    <tr>
+      <td style="width:60px"><% if (p.image_file_id) { %><img class="thumb" src="/files/<%= p.image_file_id %>" alt=""><% } else { %><div class="thumb"></div><% } %></td>
+      <td><strong><%= p.name %></strong><div class="muted small"><%= p.subtitle %></div></td>
+      <td><% if (p.report_file_id) { %><a href="/files/<%= p.report_file_id %>" target="_blank" rel="noopener" class="small"><%= p.report_name %></a><% } else { %><span class="badge warn">Sin PDF</span><% } %></td>
+      <td class="num"><%= p.sort %></td>
+      <td><% if (p.visible) { %><span class="badge ok">Visible</span><% } else { %><span class="badge">Oculto</span><% } %></td>
+      <td class="num"><a class="btn sm" href="/admin/products/<%= p.id %>">Editar</a></td>
+    </tr>
+    <% } %>
+  </table></div>
+  <% } %>
+</div>
+<% } %>
+
+<div class="panel">
+  <h2>Nueva categoría</h2>
+  <form method="post" action="/admin/categories" class="row">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div><label for="newcat">Nombre</label><input type="text" id="newcat" name="name" placeholder="Ej.: Mitragynine" required></div>
+    <button class="btn" type="submit">Crear categoría</button>
+  </form>
+</div>
+<%- include('_bottom') %>
