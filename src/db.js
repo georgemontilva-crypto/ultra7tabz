@@ -51,6 +51,9 @@ CREATE TABLE IF NOT EXISTS products (
 ALTER TABLE products ADD COLUMN IF NOT EXISTS report_label TEXT NOT NULL DEFAULT '';
 ALTER TABLE products ADD COLUMN IF NOT EXISTS report2_file_id INTEGER REFERENCES files(id) ON DELETE SET NULL;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS report2_label TEXT NOT NULL DEFAULT '';
+-- Número de lote que se muestra debajo de cada enlace.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS report_batch TEXT NOT NULL DEFAULT '';
+ALTER TABLE products ADD COLUMN IF NOT EXISTS report2_batch TEXT NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
@@ -104,9 +107,13 @@ const DEFAULT_SETTINGS = {
 // Catálogo actual. Al cambiar CATALOG_VERSION, el siguiente arranque borra todos los
 // productos, categorías y archivos (fotos y PDFs) que haya en la base de datos y carga estos.
 const CATALOG_VERSION = 'akuamma-2026-12';
-// Cada producto: [nombre, foto, reporte 1, descripción corta, reporte 2].
-const REPORT_LABEL = 'Alkaloids lab report';
-const REPORT2_LABEL = 'Kava lab report';
+// Cada producto: [nombre, foto, reporte 1, descripción corta, reporte 2, lote 1, lote 2].
+// El enlace de cada reporte muestra el nombre del laboratorio y, debajo, el lote.
+const REPORT_LABEL = 'NN Analytics';
+const REPORT2_LABEL = 'SD PharmLab';
+// Textos que usaba la versión anterior; se reemplazan por el nombre del laboratorio.
+const OLD_LABELS = ['', 'Alkaloids lab report', 'Kava lab report'];
+const REPORT_META_VERSION = 'lab-batch-2026-12';
 // Versión del segundo reporte: al cambiarla, el siguiente arranque lo agrega a los productos
 // del catálogo que todavía no lo tengan (no borra ni reemplaza nada).
 const REPORT2_VERSION = 'kava-2026-12';
@@ -114,11 +121,11 @@ const SEED = [
   {
     category: 'Akuamma Complex',
     products: [
-      ['Unflavored', 'akuamma-unflavored.jpg', '2612-242-ultra-tabz-akuamma-complex-unflavored.pdf', '4x TABS 100 MG/TAB', 'SD261102-049-ultra-tabz-unflavored-kava.pdf'],
-      ['Blue Razz', 'akuamma-blue-razz.jpg', '2612-243-ultra-tabz-akuamma-complex-blue-razz.pdf', '4x TABS 100 MG/TAB', 'SD261102-048-ultra-tabz-blue-razz-kava.pdf'],
-      ['Watermelon', 'akuamma-watermelon.jpg', '2612-244-ultra-tabz-akuamma-complex-watermelon.pdf', '4x TABS 100 MG/TAB', 'SD261102-050-ultra-tabz-watermelon-kava.pdf'],
-      ['Cherry Berry', 'akuamma-cherry-berry.jpg', '2612-245-ultra-tabz-akuamma-complex-cherry-berry.pdf', '4x TABS 100 MG/TAB', 'SD261102-052-ultra-tabz-cherry-berry-kava.pdf'],
-      ['Strawberry', 'akuamma-strawberry.jpg', '2612-246-ultra-tabz-akuamma-complex-strawberry.pdf', '4x TABS 100 MG/TAB', 'SD261102-051-ultra-tabz-strawberry-kava.pdf'],
+      ['Unflavored', 'akuamma-unflavored.jpg', '2612-242-ultra-tabz-akuamma-complex-unflavored.pdf', '4x TABS 100 MG/TAB', 'SD261102-049-ultra-tabz-unflavored-kava.pdf', 'B261210-3', 'SD261102-049'],
+      ['Blue Razz', 'akuamma-blue-razz.jpg', '2612-243-ultra-tabz-akuamma-complex-blue-razz.pdf', '4x TABS 100 MG/TAB', 'SD261102-048-ultra-tabz-blue-razz-kava.pdf', 'B261210-3', 'SD261102-048'],
+      ['Watermelon', 'akuamma-watermelon.jpg', '2612-244-ultra-tabz-akuamma-complex-watermelon.pdf', '4x TABS 100 MG/TAB', 'SD261102-050-ultra-tabz-watermelon-kava.pdf', 'B261210-3', 'SD261102-050'],
+      ['Cherry Berry', 'akuamma-cherry-berry.jpg', '2612-245-ultra-tabz-akuamma-complex-cherry-berry.pdf', '4x TABS 100 MG/TAB', 'SD261102-052-ultra-tabz-cherry-berry-kava.pdf', 'B261210-3', 'SD261102-052'],
+      ['Strawberry', 'akuamma-strawberry.jpg', '2612-246-ultra-tabz-akuamma-complex-strawberry.pdf', '4x TABS 100 MG/TAB', 'SD261102-051-ultra-tabz-strawberry-kava.pdf', 'B261210-3', 'SD261102-051'],
     ],
   },
 ];
@@ -150,14 +157,15 @@ async function syncCatalog() {
         [cat.category, c + 1]
       );
       for (let p = 0; p < cat.products.length; p++) {
-        const [name, img, pdf, subtitle, pdf2] = cat.products[p];
+        const [name, img, pdf, subtitle, pdf2, batch, batch2] = cat.products[p];
         const imgId = await saveFile(client, img, 'image/jpeg', fs.readFileSync(path.join(seedDir, 'images', img)));
         const pdfId = await saveFile(client, pdf, 'application/pdf', fs.readFileSync(path.join(seedDir, 'reports', pdf)));
         const pdf2Id = await saveFile(client, pdf2, 'application/pdf', fs.readFileSync(path.join(seedDir, 'reports', pdf2)));
         await client.query(
-          `INSERT INTO products (category_id, name, subtitle, image_file_id, report_file_id, report_label, report2_file_id, report2_label, sort)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-          [cr[0].id, name, subtitle, imgId, pdfId, REPORT_LABEL, pdf2Id, REPORT2_LABEL, p + 1]
+          `INSERT INTO products (category_id, name, subtitle, image_file_id, report_file_id, report_label, report_batch,
+                                 report2_file_id, report2_label, report2_batch, sort)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+          [cr[0].id, name, subtitle, imgId, pdfId, REPORT_LABEL, batch, pdf2Id, REPORT2_LABEL, batch2, p + 1]
         );
       }
     }
@@ -167,6 +175,7 @@ async function syncCatalog() {
       [CATALOG_VERSION]
     );
     await markReport2Done(client);
+    await markReportMetaDone(client);
     await client.query('COMMIT');
     console.log(`Catálogo ${CATALOG_VERSION} cargado (${old.length} productos anteriores eliminados).`);
   } catch (e) {
@@ -226,6 +235,49 @@ async function addSecondReports() {
   }
 }
 
+const markReportMetaDone = (client) =>
+  client.query(
+    `INSERT INTO settings (key, value) VALUES ('report_meta_version', $1)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [REPORT_META_VERSION]
+  );
+
+// Pone el nombre del laboratorio y el lote en los reportes de los productos del catálogo que ya existen.
+// Respeta lo que se haya escrito a mano en el panel: solo cambia textos vacíos o los de la versión anterior.
+async function setReportLabsAndBatches() {
+  const { rows } = await query("SELECT value FROM settings WHERE key = 'report_meta_version'");
+  if (rows.length && rows[0].value === REPORT_META_VERSION) return;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    let n = 0;
+    for (const cat of SEED) {
+      for (const [name, , , , , batch, batch2] of cat.products) {
+        const r = await client.query(
+          `UPDATE products p SET
+                  report_label  = CASE WHEN p.report_label  = ANY($3::text[]) THEN $4 ELSE p.report_label  END,
+                  report2_label = CASE WHEN p.report2_label = ANY($3::text[]) THEN $5 ELSE p.report2_label END,
+                  report_batch  = CASE WHEN p.report_batch  = '' THEN $6 ELSE p.report_batch  END,
+                  report2_batch = CASE WHEN p.report2_batch = '' THEN $7 ELSE p.report2_batch END,
+                  updated_at = now()
+             FROM categories c
+            WHERE c.id = p.category_id AND c.name = $1 AND p.name = $2`,
+          [cat.category, name, OLD_LABELS, REPORT_LABEL, REPORT2_LABEL, batch, batch2]
+        );
+        n += r.rowCount;
+      }
+    }
+    await markReportMetaDone(client);
+    await client.query('COMMIT');
+    console.log(`Laboratorio y lote puestos en los reportes de ${n} productos.`);
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
 async function ensureAdmin() {
   const { rows } = await query('SELECT COUNT(*)::int AS n FROM admins');
   if (rows[0].n > 0) return;
@@ -246,6 +298,7 @@ async function init() {
   }
   await syncCatalog();
   await addSecondReports();
+  await setReportLabsAndBatches();
   await ensureAdmin();
 }
 

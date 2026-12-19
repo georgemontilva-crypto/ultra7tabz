@@ -356,3 +356,6 @@ html.js .reveal.in { opacity: 1; transform: none; }
 
 /* Varios reportes de laboratorio por producto */
 .card .reports { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.card .reports { gap: 14px; }
+.card .report-item { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.card .batch { font-size: 13px; color: #8a8a8a; letter-spacing: .01em; line-height: 1.3; }

@@ -58,7 +58,10 @@
             <% if (p.reports.length) { %>
             <div class="reports">
               <% for (const r of p.reports) { %>
-              <a class="report" href="/files/<%= r.id %>/<%= encodeURIComponent(r.name) %>" target="_blank" rel="noopener"><%= r.label %></a>
+              <div class="report-item">
+                <a class="report" href="/files/<%= r.id %>/<%= encodeURIComponent(r.name) %>" target="_blank" rel="noopener"><%= r.label %></a>
+                <% if (r.batch) { %><span class="batch">Batch <%= r.batch %></span><% } %>
+              </div>
               <% } %>
             </div>
             <% } else { %><span class="report disabled">Lab report coming soon</span><% } %>

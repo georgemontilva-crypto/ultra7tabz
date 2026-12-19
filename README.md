@@ -5,7 +5,7 @@ Réplica de la página de reportes de laboratorio de ultra7tabz.com, con:
 - **Página pública** (`/`): el mismo contenido de la web original, con los productos y sus reportes PDF.
 - **Verificador** (`/verify`): el cliente raspa la etiqueta, escribe el código y la web le dice si el producto es auténtico. Cada código tiene un número máximo de consultas (5 por defecto).
 - **Panel de administración** (`/admin`):
-  - Productos y categorías: crear, editar, ocultar, ordenar, subir foto y **subir o reemplazar los PDFs del laboratorio** (hasta dos reportes por producto, cada uno con su texto de enlace).
+  - Productos y categorías: crear, editar, ocultar, ordenar, subir foto y **subir o reemplazar los PDFs del laboratorio** (hasta dos reportes por producto, cada uno con el nombre del laboratorio y su número de lote).
   - Códigos: importar en lote (.txt/.csv, un código por línea), buscar un código, ver su historial, reiniciar, bloquear o eliminar, exportar un lote a CSV.
   - Ajustes: máximo de consultas por código, correo de soporte, administradores y cambio de contraseña.
 

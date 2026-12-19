@@ -143,7 +143,7 @@ router.get(
   '/products/new',
   wrap(async (req, res) => {
     const catId = parseInt(req.query.category, 10) || null;
-    await productForm(res, { id: null, name: '', subtitle: '4x TABS 100 MG/TAB', report_label: '', report2_label: '', category_id: catId, sort: 0, visible: true }, null);
+    await productForm(res, { id: null, name: '', subtitle: '4x TABS 100 MG/TAB', report_label: '', report2_label: '', report_batch: '', report2_batch: '', category_id: catId, sort: 0, visible: true }, null);
   })
 );
 
@@ -182,6 +182,8 @@ router.post(
       subtitle: String(req.body.subtitle || '').trim(),
       report_label: String(req.body.report_label || '').trim().slice(0, 60),
       report2_label: String(req.body.report2_label || '').trim().slice(0, 60),
+      report_batch: String(req.body.report_batch || '').trim().slice(0, 60),
+      report2_batch: String(req.body.report2_batch || '').trim().slice(0, 60),
       category_id: parseInt(req.body.category_id, 10) || null,
       sort: parseInt(req.body.sort, 10) || 0,
       visible: req.body.visible === 'on',
@@ -231,16 +233,16 @@ router.post(
                   image_file_id = COALESCE($7, image_file_id),
                   report_file_id = COALESCE($8, report_file_id),
                   report2_file_id = CASE WHEN $11 THEN NULL ELSE COALESCE($9, report2_file_id) END,
-                  report_label = $10, report2_label = $12,
+                  report_label = $10, report2_label = $12, report_batch = $13, report2_batch = $14,
                   updated_at = now()
             WHERE id = $1`,
-          [id, data.name, data.subtitle, data.category_id, data.sort, data.visible, imageId, reportId, report2Id, data.report_label, removeReport2, data.report2_label]
+          [id, data.name, data.subtitle, data.category_id, data.sort, data.visible, imageId, reportId, report2Id, data.report_label, removeReport2, data.report2_label, data.report_batch, data.report2_batch]
         );
       } else {
         const { rows } = await client.query(
-          `INSERT INTO products (name, subtitle, category_id, sort, visible, image_file_id, report_file_id, report2_file_id, report_label, report2_label)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-          [data.name, data.subtitle, data.category_id, data.sort, data.visible, imageId, reportId, report2Id, data.report_label, data.report2_label]
+          `INSERT INTO products (name, subtitle, category_id, sort, visible, image_file_id, report_file_id, report2_file_id, report_label, report2_label, report_batch, report2_batch)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+          [data.name, data.subtitle, data.category_id, data.sort, data.visible, imageId, reportId, report2Id, data.report_label, data.report2_label, data.report_batch, data.report2_batch]
         );
         productId = rows[0].id;
       }
