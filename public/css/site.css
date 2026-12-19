@@ -353,3 +353,6 @@ html.js .reveal.in { opacity: 1; transform: none; }
   html.js .reveal { opacity: 1; transform: none; }
   html { scroll-behavior: auto; }
 }
+
+/* Varios reportes de laboratorio por producto */
+.card .reports { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }

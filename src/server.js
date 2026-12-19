@@ -82,14 +82,23 @@ app.use((req, res, next) => {
 async function loadCatalog() {
   const { rows: cats } = await db.query('SELECT id, name FROM categories ORDER BY sort, id');
   const { rows: prods } = await db.query(
-    `SELECT p.id, p.category_id, p.name, p.subtitle, p.image_file_id, p.report_file_id,
-            fi.filename AS image_name, fr.filename AS report_name
+    `SELECT p.id, p.category_id, p.name, p.subtitle, p.image_file_id,
+            p.report_file_id, p.report_label, p.report2_file_id, p.report2_label,
+            fi.filename AS image_name, fr.filename AS report_name, fr2.filename AS report2_name
        FROM products p
        LEFT JOIN files fi ON fi.id = p.image_file_id
        LEFT JOIN files fr ON fr.id = p.report_file_id
+       LEFT JOIN files fr2 ON fr2.id = p.report2_file_id
       WHERE p.visible
       ORDER BY p.sort, p.id`
   );
+  for (const p of prods) {
+    const both = p.report_file_id && p.report2_file_id;
+    p.reports = [
+      { id: p.report_file_id, name: p.report_name, label: p.report_label || (both ? 'See lab report 1' : 'See lab report') },
+      { id: p.report2_file_id, name: p.report2_name, label: p.report2_label || (both ? 'See lab report 2' : 'See lab report') },
+    ].filter((r) => r.id);
+  }
   return cats
     .map((c) => ({ ...c, products: prods.filter((p) => p.category_id === c.id) }))
     .filter((c) => c.products.length);

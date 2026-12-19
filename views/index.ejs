@@ -55,8 +55,12 @@
           <div>
             <h3><%= p.name %></h3>
             <p class="sub"><%= p.subtitle %></p>
-            <% if (p.report_file_id) { %>
-            <a class="report" href="/files/<%= p.report_file_id %>/<%= encodeURIComponent(p.report_name) %>" target="_blank" rel="noopener">See lab report</a>
+            <% if (p.reports.length) { %>
+            <div class="reports">
+              <% for (const r of p.reports) { %>
+              <a class="report" href="/files/<%= r.id %>/<%= encodeURIComponent(r.name) %>" target="_blank" rel="noopener"><%= r.label %></a>
+              <% } %>
+            </div>
             <% } else { %><span class="report disabled">Lab report coming soon</span><% } %>
           </div>
         </article>

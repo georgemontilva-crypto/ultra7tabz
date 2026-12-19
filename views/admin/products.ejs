@@ -1,6 +1,6 @@
 <%- include('_top', { title: 'Productos y reportes' }) %>
 <div class="page-head">
-  <div><h1>Productos y reportes de laboratorio</h1><p>Lo que se muestra en la página pública. Sube o reemplaza el PDF de cada producto.</p></div>
+  <div><h1>Productos y reportes de laboratorio</h1><p>Lo que se muestra en la página pública. Sube o reemplaza los PDFs de cada producto (hasta dos reportes).</p></div>
   <a class="btn primary" href="/admin/products/new">+ Nuevo producto</a>
 </div>
 
@@ -28,12 +28,12 @@
   </div>
   <% if (!items.length) { %><p class="muted">Sin productos.</p><% } else { %>
   <div class="table-wrap"><table>
-    <tr><th></th><th>Producto</th><th>Reporte de laboratorio</th><th class="num">Orden</th><th>Estado</th><th></th></tr>
+    <tr><th></th><th>Producto</th><th>Reportes de laboratorio</th><th class="num">Orden</th><th>Estado</th><th></th></tr>
     <% for (const p of items) { %>
     <tr>
       <td style="width:60px"><% if (p.image_file_id) { %><img class="thumb" src="/files/<%= p.image_file_id %>" alt=""><% } else { %><div class="thumb"></div><% } %></td>
       <td><strong><%= p.name %></strong><div class="muted small"><%= p.subtitle %></div></td>
-      <td><% if (p.report_file_id) { %><a href="/files/<%= p.report_file_id %>" target="_blank" rel="noopener" class="small"><%= p.report_name %></a><% } else { %><span class="badge warn">Sin PDF</span><% } %></td>
+      <td><% if (p.report_file_id) { %><a href="/files/<%= p.report_file_id %>" target="_blank" rel="noopener" class="small"><%= p.report_name %></a><% } else { %><span class="badge warn">Sin PDF</span><% } %><% if (p.report2_file_id) { %><br><a href="/files/<%= p.report2_file_id %>" target="_blank" rel="noopener" class="small"><%= p.report2_name %></a><% } %></td>
       <td class="num"><%= p.sort %></td>
       <td><% if (p.visible) { %><span class="badge ok">Visible</span><% } else { %><span class="badge">Oculto</span><% } %></td>
       <td class="num"><a class="btn sm" href="/admin/products/<%= p.id %>">Editar</a></td>

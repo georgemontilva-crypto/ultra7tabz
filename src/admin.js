@@ -9,7 +9,7 @@ const router = express.Router();
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 30 * 1024 * 1024, files: 2 },
+  limits: { fileSize: 30 * 1024 * 1024, files: 3 },
 });
 
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -59,7 +59,7 @@ async function removeFileIfOrphan(fileId) {
   if (!fileId) return;
   await db.query(
     `DELETE FROM files WHERE id = $1
-       AND NOT EXISTS (SELECT 1 FROM products WHERE image_file_id = $1 OR report_file_id = $1)`,
+       AND NOT EXISTS (SELECT 1 FROM products WHERE image_file_id = $1 OR report_file_id = $1 OR report2_file_id = $1)`,
     [fileId]
   );
 }
@@ -125,8 +125,9 @@ router.get(
         GROUP BY c.id ORDER BY c.sort, c.id`
     );
     const { rows: products } = await db.query(
-      `SELECT p.*, fr.filename AS report_name
+      `SELECT p.*, fr.filename AS report_name, fr2.filename AS report2_name
          FROM products p LEFT JOIN files fr ON fr.id = p.report_file_id
+         LEFT JOIN files fr2 ON fr2.id = p.report2_file_id
         ORDER BY p.sort, p.id`
     );
     res.render('admin/products', { categories, products });
@@ -142,7 +143,7 @@ router.get(
   '/products/new',
   wrap(async (req, res) => {
     const catId = parseInt(req.query.category, 10) || null;
-    await productForm(res, { id: null, name: '', subtitle: '4x TABS 100 MG/TAB', category_id: catId, sort: 0, visible: true }, null);
+    await productForm(res, { id: null, name: '', subtitle: '4x TABS 100 MG/TAB', report_label: '', report2_label: '', category_id: catId, sort: 0, visible: true }, null);
   })
 );
 
@@ -150,9 +151,10 @@ router.get(
   '/products/:id',
   wrap(async (req, res) => {
     const { rows } = await db.query(
-      `SELECT p.*, fr.filename AS report_name, fi.filename AS image_name
+      `SELECT p.*, fr.filename AS report_name, fr2.filename AS report2_name, fi.filename AS image_name
          FROM products p
          LEFT JOIN files fr ON fr.id = p.report_file_id
+         LEFT JOIN files fr2 ON fr2.id = p.report2_file_id
          LEFT JOIN files fi ON fi.id = p.image_file_id
         WHERE p.id = $1`,
       [req.params.id]
@@ -165,6 +167,7 @@ router.get(
 const productUpload = upload.fields([
   { name: 'image', maxCount: 1 },
   { name: 'report', maxCount: 1 },
+  { name: 'report2', maxCount: 1 },
 ]);
 
 router.post(
@@ -177,52 +180,74 @@ router.post(
       id,
       name: String(req.body.name || '').trim(),
       subtitle: String(req.body.subtitle || '').trim(),
+      report_label: String(req.body.report_label || '').trim().slice(0, 60),
+      report2_label: String(req.body.report2_label || '').trim().slice(0, 60),
       category_id: parseInt(req.body.category_id, 10) || null,
       sort: parseInt(req.body.sort, 10) || 0,
       visible: req.body.visible === 'on',
     };
     const image = req.files && req.files.image && req.files.image[0];
     const report = req.files && req.files.report && req.files.report[0];
+    const report2 = req.files && req.files.report2 && req.files.report2[0];
+    const removeReport2 = req.body.remove_report2 === 'on' && !report2;
 
     let error = null;
     if (!data.name) error = 'El nombre es obligatorio.';
     else if (!data.category_id) error = 'Elige una categoría.';
     else if (image && !IMAGE_TYPES.has(image.mimetype)) error = 'La foto debe ser JPG, PNG o WEBP.';
-    else if (report && report.mimetype !== 'application/pdf') error = 'El reporte de laboratorio debe ser un PDF.';
-    if (error) return productForm(res, data, error);
+    else if ([report, report2].some((r) => r && r.mimetype !== 'application/pdf')) error = 'El reporte de laboratorio debe ser un PDF.';
+    if (error) {
+      // Conserva los archivos actuales en pantalla al volver a mostrar el formulario.
+      if (id) {
+        const { rows: cur } = await db.query(
+          `SELECT p.image_file_id, p.report_file_id, p.report2_file_id, fr.filename AS report_name, fr2.filename AS report2_name
+             FROM products p LEFT JOIN files fr ON fr.id = p.report_file_id LEFT JOIN files fr2 ON fr2.id = p.report2_file_id
+            WHERE p.id = $1`,
+          [id]
+        );
+        Object.assign(data, cur[0] || {});
+      }
+      return productForm(res, data, error);
+    }
 
     const client = await db.pool.connect();
     let oldImage = null;
     let oldReport = null;
+    let oldReport2 = null;
     try {
       await client.query('BEGIN');
       const imageId = image ? await db.saveFile(client, image.originalname, image.mimetype, image.buffer) : null;
       const reportId = report ? await db.saveFile(client, report.originalname, 'application/pdf', report.buffer) : null;
+      const report2Id = report2 ? await db.saveFile(client, report2.originalname, 'application/pdf', report2.buffer) : null;
       let productId = id;
       if (id) {
-        const { rows: old } = await client.query('SELECT image_file_id, report_file_id FROM products WHERE id = $1', [id]);
+        const { rows: old } = await client.query('SELECT image_file_id, report_file_id, report2_file_id FROM products WHERE id = $1', [id]);
         if (!old.length) throw new Error('Producto no encontrado');
         if (imageId) oldImage = old[0].image_file_id;
         if (reportId) oldReport = old[0].report_file_id;
+        if (report2Id || removeReport2) oldReport2 = old[0].report2_file_id;
         await client.query(
           `UPDATE products SET name=$2, subtitle=$3, category_id=$4, sort=$5, visible=$6,
                   image_file_id = COALESCE($7, image_file_id),
                   report_file_id = COALESCE($8, report_file_id),
+                  report2_file_id = CASE WHEN $11 THEN NULL ELSE COALESCE($9, report2_file_id) END,
+                  report_label = $10, report2_label = $12,
                   updated_at = now()
             WHERE id = $1`,
-          [id, data.name, data.subtitle, data.category_id, data.sort, data.visible, imageId, reportId]
+          [id, data.name, data.subtitle, data.category_id, data.sort, data.visible, imageId, reportId, report2Id, data.report_label, removeReport2, data.report2_label]
         );
       } else {
         const { rows } = await client.query(
-          `INSERT INTO products (name, subtitle, category_id, sort, visible, image_file_id, report_file_id)
-           VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-          [data.name, data.subtitle, data.category_id, data.sort, data.visible, imageId, reportId]
+          `INSERT INTO products (name, subtitle, category_id, sort, visible, image_file_id, report_file_id, report2_file_id, report_label, report2_label)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+          [data.name, data.subtitle, data.category_id, data.sort, data.visible, imageId, reportId, report2Id, data.report_label, data.report2_label]
         );
         productId = rows[0].id;
       }
       await client.query('COMMIT');
       await removeFileIfOrphan(oldImage);
       await removeFileIfOrphan(oldReport);
+      await removeFileIfOrphan(oldReport2);
       flash(req, 'ok', id ? 'Producto actualizado.' : 'Producto creado.');
       res.redirect(`/admin/products/${productId}`);
     } catch (e) {
@@ -238,10 +263,11 @@ router.post(
   '/products/:id/delete',
   csrf,
   wrap(async (req, res) => {
-    const { rows } = await db.query('DELETE FROM products WHERE id = $1 RETURNING image_file_id, report_file_id', [req.params.id]);
+    const { rows } = await db.query('DELETE FROM products WHERE id = $1 RETURNING image_file_id, report_file_id, report2_file_id', [req.params.id]);
     if (rows.length) {
       await removeFileIfOrphan(rows[0].image_file_id);
       await removeFileIfOrphan(rows[0].report_file_id);
+      await removeFileIfOrphan(rows[0].report2_file_id);
     }
     flash(req, 'ok', 'Producto eliminado.');
     res.redirect('/admin/products');
