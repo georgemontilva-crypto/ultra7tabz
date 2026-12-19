@@ -142,7 +142,7 @@ router.get(
   '/products/new',
   wrap(async (req, res) => {
     const catId = parseInt(req.query.category, 10) || null;
-    await productForm(res, { id: null, name: '', subtitle: '4x TABS 135 MG/TAB', category_id: catId, sort: 0, visible: true }, null);
+    await productForm(res, { id: null, name: '', subtitle: '4x TABS 100 MG/TAB', category_id: catId, sort: 0, visible: true }, null);
   })
 );
 

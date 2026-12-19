@@ -96,26 +96,18 @@ const DEFAULT_SETTINGS = {
   support_email: '',
 };
 
-// Productos tal como aparecen en ultra7tabz.com (orden visual de escritorio).
+// Catálogo actual. Al cambiar CATALOG_VERSION, el siguiente arranque borra todos los
+// productos, categorías y archivos (fotos y PDFs) que haya en la base de datos y carga estos.
+const CATALOG_VERSION = 'akuamma-2026-12';
 const SEED = [
   {
-    category: '7-Hydroxymitragynine',
+    category: 'Akuamma Complex',
     products: [
-      ['7-Hydroxy Unflavored', '7h-unflavored.jpg', '136254-ultra-7-tabz-unflavored.pdf', '4x TABS 135 MG/TAB'],
-      ['7-Hydroxy Watermelon Flavor', '7h-watermelon.jpg', '136257-ultra-7-tabz-watermelon.pdf', '4x TABS 135 MG/TAB'],
-      ['7-Hydroxy Cherry Flavor', '7h-cherry.jpg', '136255-ultra-7-tabz-cherry.pdf', '4x TABS 135 MG/TAB'],
-      ['7-Hydroxy Berry Flavor', '7h-berry.jpg', '136258-ultra-7-tabz-berry.pdf', '4x TABS 135 MG/TAB'],
-      ['7-Hydroxy Blue Razz Flavor', '7h-blue-razz.jpg', '136256-ultra-7-tabz-blue-razz.pdf', '4x TABS 135 MG/TAB'],
-    ],
-  },
-  {
-    category: 'Pseudoindoxyl',
-    products: [
-      ['Watermelon Flavor', 'ps-watermelon.jpg', '137756-ultra-7-tabz-watermelon-pseudo.pdf', '4x TABS 120 MG/TAB'],
-      ['Unflavored', 'ps-unflavored.jpg', '137753-ultra-7-tabz-unflavored-pseudo.pdf', '4x TABS 120 MG/TAB'],
-      ['Cherry Flavor', 'ps-cherry.jpg', '137754-ultra-7-tabz-cherry-pseudo.pdf', '4x TABS 120 MG/TAB'],
-      ['Berry Flavor', 'ps-berry.jpg', '137757-ultra-7-tabz-berry-pseudo.pdf', '4x TABS 120 MG/TAB'],
-      ['Blue Razz Flavor', 'ps-blue-razz.jpg', '137755-ultra-7-tabz-blue-razz-pseudo.pdf', '4x TABS 120 MG/TAB'],
+      ['Unflavored', 'akuamma-unflavored.jpg', '2612-242-ultra-tabz-akuamma-complex-unflavored.pdf', '4x TABS 100 MG/TAB'],
+      ['Blue Razz', 'akuamma-blue-razz.jpg', '2612-243-ultra-tabz-akuamma-complex-blue-razz.pdf', '4x TABS 100 MG/TAB'],
+      ['Watermelon', 'akuamma-watermelon.jpg', '2612-244-ultra-tabz-akuamma-complex-watermelon.pdf', '4x TABS 100 MG/TAB'],
+      ['Cherry Berry', 'akuamma-cherry-berry.jpg', '2612-245-ultra-tabz-akuamma-complex-cherry-berry.pdf', '4x TABS 100 MG/TAB'],
+      ['Strawberry', 'akuamma-strawberry.jpg', '2612-246-ultra-tabz-akuamma-complex-strawberry.pdf', '4x TABS 100 MG/TAB'],
     ],
   },
 ];
@@ -128,13 +120,18 @@ async function saveFile(client, filename, mime, data) {
   return rows[0].id;
 }
 
-async function seedProducts() {
-  const { rows } = await query('SELECT COUNT(*)::int AS n FROM categories');
-  if (rows[0].n > 0) return;
+async function syncCatalog() {
+  const { rows } = await query("SELECT value FROM settings WHERE key = 'catalog_version'");
+  if (rows.length && rows[0].value === CATALOG_VERSION) return;
   const seedDir = path.join(__dirname, '..', 'seed');
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    // Quita el catálogo anterior completo, con sus fotos y reportes de laboratorio.
+    const { rows: old } = await client.query('DELETE FROM products RETURNING image_file_id, report_file_id');
+    const oldFiles = old.flatMap((r) => [r.image_file_id, r.report_file_id]).filter(Boolean);
+    await client.query('DELETE FROM categories');
+    if (oldFiles.length) await client.query('DELETE FROM files WHERE id = ANY($1::int[])', [oldFiles]);
     for (let c = 0; c < SEED.length; c++) {
       const cat = SEED[c];
       const { rows: cr } = await client.query(
@@ -152,8 +149,13 @@ async function seedProducts() {
         );
       }
     }
+    await client.query(
+      `INSERT INTO settings (key, value) VALUES ('catalog_version', $1)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [CATALOG_VERSION]
+    );
     await client.query('COMMIT');
-    console.log('Productos iniciales cargados.');
+    console.log(`Catálogo ${CATALOG_VERSION} cargado (${old.length} productos anteriores eliminados).`);
   } catch (e) {
     await client.query('ROLLBACK');
     throw e;
@@ -180,7 +182,7 @@ async function init() {
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
     await query('INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING', [k, v]);
   }
-  await seedProducts();
+  await syncCatalog();
   await ensureAdmin();
 }
 

@@ -30,7 +30,9 @@ Stack: Node.js 20+, Express, EJS y PostgreSQL. Las fotos y los PDFs se guardan e
 5. Entra a `/admin`, inicia sesión y en **Códigos** importa el archivo de códigos.
 6. En **Ajustes**, escribe el correo de soporte que verán los clientes.
 
-En el primer arranque se crean las tablas y se cargan los 10 productos con sus fotos y PDFs originales (carpeta `seed/`).
+En el primer arranque se crean las tablas y se cargan los 5 productos Akuamma Complex con sus fotos y reportes de laboratorio (carpeta `seed/`).
+
+> El catálogo de `seed/` tiene una versión (`CATALOG_VERSION` en `src/db.js`). Si se cambia esa versión, el siguiente despliegue **borra todos los productos, categorías, fotos y PDFs** de la base de datos y carga los de `seed/`. Los códigos de verificación, administradores y ajustes no se tocan.
 
 ## Desarrollo local
 
