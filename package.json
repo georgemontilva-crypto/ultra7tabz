@@ -1,7 +1,7 @@
 {
   "name": "ultra7tabz",
   "version": "1.0.0",
-  "description": "Web de reportes de laboratorio de Ultra 7Tabz con verificador de códigos y panel de administración",
+  "description": "Web de reportes de laboratorio de Ultra Tabz con verificador de códigos y panel de administración",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

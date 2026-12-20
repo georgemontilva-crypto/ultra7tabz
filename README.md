@@ -1,4 +1,4 @@
-# Ultra 7Tabz: reportes de laboratorio + verificador de productos
+# Ultra Tabz: reportes de laboratorio + verificador de productos
 
 Réplica de la página de reportes de laboratorio de ultra7tabz.com, con:
 

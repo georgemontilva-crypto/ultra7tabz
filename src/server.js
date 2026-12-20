@@ -186,7 +186,7 @@ app.use((err, req, res, _next) => {
 });
 
 db.init()
-  .then(() => app.listen(PORT, () => console.log(`Ultra 7Tabz escuchando en el puerto ${PORT}`)))
+  .then(() => app.listen(PORT, () => console.log(`Ultra Tabz escuchando en el puerto ${PORT}`)))
   .catch((e) => {
     console.error('No se pudo iniciar la base de datos:', e);
     process.exit(1);
