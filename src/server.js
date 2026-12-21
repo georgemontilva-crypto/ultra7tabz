@@ -51,6 +51,12 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.urlencoded({ extended: false, limit: '5mb' }));
+// Los navegadores y iOS piden estos iconos en la raíz aunque la página no los enlace.
+for (const icon of ['favicon.ico', 'apple-touch-icon.png']) {
+  app.get(['/' + icon, ...(icon.endsWith('.png') ? ['/apple-touch-icon-precomposed.png'] : [])], (req, res) =>
+    res.sendFile(path.join(__dirname, '..', 'public', 'img', icon), { maxAge: '1d' })
+  );
+}
 app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '7d' }));
 
 const sessionSecret = process.env.SESSION_SECRET || (isProd ? null : 'dev-secret-change-me');
